@@ -45,7 +45,7 @@ jobs:
           name: TirArc-apk
           path: TirArc.apk
       - name: Publier une version téléchargeable
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
