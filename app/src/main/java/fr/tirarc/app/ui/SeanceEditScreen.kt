@@ -42,6 +42,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import fr.tirarc.app.data.Reglage
 import fr.tirarc.app.data.Seance
+import fr.tirarc.app.data.Volee
+import fr.tirarc.app.data.decoderVolees
+import fr.tirarc.app.data.encoderVolees
+import androidx.compose.material3.FilterChip
 import java.time.LocalDate
 
 private const val MS_PAR_JOUR = 86_400_000L
@@ -60,6 +64,12 @@ fun SeanceEditScreen(vm: AppViewModel, id: Long, onFini: () -> Unit) {
     var choixDate by rememberSaveable { mutableStateOf(false) }
     var confirmerSuppr by rememberSaveable { mutableStateOf(false) }
     var existante by rememberSaveable { mutableStateOf(false) }
+    var modeVolees by rememberSaveable { mutableStateOf(true) }
+    var voleesTxt by rememberSaveable { mutableStateOf("") }
+    var parVolee by rememberSaveable { mutableStateOf("6") }
+    var voleeASupprimer by rememberSaveable { mutableStateOf(-1) }
+    val volees = decoderVolees(voleesTxt)
+    val nbParVolee = parVolee.toIntOrNull()?.takeIf { it > 0 } ?: 6
 
     LaunchedEffect(id) {
         if (!nouveau && !charge) {
@@ -70,6 +80,9 @@ fun SeanceEditScreen(vm: AppViewModel, id: Long, onFini: () -> Unit) {
                 score = s.score.toString()
                 fleches = s.nbFleches?.toString() ?: ""
                 notes = s.notes
+                voleesTxt = s.volees
+                parVolee = s.flechesParVolee.toString()
+                modeVolees = s.volees.isNotBlank()
                 existante = true
             }
             charge = true
@@ -82,16 +95,19 @@ fun SeanceEditScreen(vm: AppViewModel, id: Long, onFini: () -> Unit) {
         value = distanceInt?.let { vm.reglage(it) }
     }
 
-    val valide = distance.toIntOrNull() != null && cible.toIntOrNull() != null && score.toIntOrNull() != null
+    val valide = distance.toIntOrNull() != null && cible.toIntOrNull() != null &&
+        (if (modeVolees) volees.isNotEmpty() else score.toIntOrNull() != null)
 
     fun construire() = Seance(
         id = if (nouveau) 0 else id,
         dateJour = jour,
         distanceM = distance.toInt(),
         cibleCm = cible.toInt(),
-        score = score.toInt(),
-        nbFleches = fleches.toIntOrNull(),
+        score = if (modeVolees) volees.sumOf { it.total } else score.toInt(),
+        nbFleches = if (modeVolees) volees.sumOf { it.fleches?.size ?: nbParVolee } else fleches.toIntOrNull(),
         notes = notes.trim(),
+        flechesParVolee = nbParVolee,
+        volees = if (modeVolees) voleesTxt else "",
     )
 
     Scaffold(
@@ -128,9 +144,34 @@ fun SeanceEditScreen(vm: AppViewModel, id: Long, onFini: () -> Unit) {
             ChoixRapide(CIBLES_COURANTES, cible, "cm") { cible = it.toString() }
             ChampNombre(cible, { cible = it }, "Cible", Modifier.fillMaxWidth(), "cm")
 
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ChampNombre(score, { score = it }, "Score", Modifier.weight(1f), "pts")
-                ChampNombre(fleches, { fleches = it }, "Flèches (facultatif)", Modifier.weight(1f))
+            Text("Score", style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = modeVolees, onClick = { modeVolees = true }, label = { Text("Par volée") })
+                FilterChip(selected = !modeVolees, onClick = { modeVolees = false }, label = { Text("Score total seulement") })
+            }
+            if (modeVolees) {
+                ChoixRapide(listOf(3, 6), parVolee, "flèches par volée") { parVolee = it.toString() }
+                volees.forEachIndexed { i, v -> LigneVolee(i + 1, v) { voleeASupprimer = i } }
+                SaisieVolee(volees.size + 1, nbParVolee) { v -> voleesTxt = encoderVolees(volees + v) }
+                if (volees.isNotEmpty()) {
+                    val nbFl = volees.sumOf { it.fleches?.size ?: nbParVolee }
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            "Total : ${volees.sumOf { it.total }} pts · ${volees.size} volées · $nbFl flèches",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(12.dp),
+                        )
+                    }
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ChampNombre(score, { score = it }, "Score", Modifier.weight(1f), "pts")
+                    ChampNombre(fleches, { fleches = it }, "Flèches (facultatif)", Modifier.weight(1f))
+                }
             }
 
             OutlinedTextField(
@@ -161,6 +202,20 @@ fun SeanceEditScreen(vm: AppViewModel, id: Long, onFini: () -> Unit) {
             },
             dismissButton = { TextButton(onClick = { choixDate = false }) { Text("Annuler") } },
         ) { DatePicker(etat) }
+    }
+
+    if (voleeASupprimer >= 0) {
+        AlertDialog(
+            onDismissRequest = { voleeASupprimer = -1 },
+            title = { Text("Supprimer la volée ${voleeASupprimer + 1} ?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    voleesTxt = encoderVolees(volees.filterIndexed { i, _ -> i != voleeASupprimer })
+                    voleeASupprimer = -1
+                }) { Text("Supprimer") }
+            },
+            dismissButton = { TextButton(onClick = { voleeASupprimer = -1 }) { Text("Annuler") } },
+        )
     }
 
     if (confirmerSuppr) {

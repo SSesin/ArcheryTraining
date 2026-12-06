@@ -1,5 +1,6 @@
 package fr.tirarc.app.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -13,6 +14,10 @@ data class Seance(
     val score: Int,
     val nbFleches: Int? = null,
     val notes: String = "",
+    /** Nombre de flèches par volée (6 par défaut). */
+    @ColumnInfo(defaultValue = "6") val flechesParVolee: Int = 6,
+    /** Détail des volées, voir [decoderVolees]. Vide si seul le score total a été saisi. */
+    @ColumnInfo(defaultValue = "''") val volees: String = "",
 )
 
 /** Le réglage de l'arc pour une distance donnée (une seule fiche par distance). */

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -34,6 +35,7 @@ object Routes {
     const val SEANCES = "seances"
     const val SEANCE = "seance/{id}"
     const val REGLAGES = "reglages"
+    const val STATS = "stats"
     const val REGLAGE = "reglage/{distance}"
     fun seance(id: Long) = "seance/$id"
     fun reglage(distance: Int) = "reglage/$distance"
@@ -62,11 +64,12 @@ fun TirArcApp() {
 
         Scaffold(
             bottomBar = {
-                if (route == Routes.SEANCES || route == Routes.REGLAGES) {
+                if (route == Routes.SEANCES || route == Routes.STATS || route == Routes.REGLAGES) {
                     NavigationBar {
                         listOf(
                             Triple(Routes.SEANCES, "Entraînements", Icons.AutoMirrored.Filled.List),
-                            Triple(Routes.REGLAGES, "Réglages de l'arc", Icons.Filled.Settings),
+                            Triple(Routes.STATS, "Statistiques", Icons.Filled.Star),
+                            Triple(Routes.REGLAGES, "Réglages", Icons.Filled.Settings),
                         ).forEach { (r, label, icon) ->
                             NavigationBarItem(
                                 selected = route == r,
@@ -98,6 +101,9 @@ fun TirArcApp() {
                         id = it.arguments?.getLong("id") ?: 0L,
                         onFini = { nav.popBackStack() },
                     )
+                }
+                composable(Routes.STATS) {
+                    StatsScreen(vm, onOuvrir = { nav.navigate(Routes.seance(it)) })
                 }
                 composable(Routes.REGLAGES) {
                     ReglagesScreen(vm, onOuvrir = { nav.navigate(Routes.reglage(it)) })

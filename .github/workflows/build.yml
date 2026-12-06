@@ -19,8 +19,16 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - name: Tests
+        run: ./gradlew testDebugUnitTest --stacktrace
       - name: Construire
         run: ./gradlew assembleRelease --stacktrace
+      - name: Rapport de tests en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-tests
+          path: app/build/reports/tests/
       - name: Renommer l'APK
         run: cp app/build/outputs/apk/release/app-release.apk TirArc.apk
       - uses: actions/upload-artifact@v4
