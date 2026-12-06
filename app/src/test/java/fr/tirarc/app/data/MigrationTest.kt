@@ -16,6 +16,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class MigrationTest {
+    // Base créée par la version 1 puis ouverte par la version actuelle.
     @Test
     fun version1VersVersion2() = runTest {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
@@ -33,7 +34,7 @@ class MigrationTest {
         }
 
         val base = Room.databaseBuilder(ctx, AppDatabase::class.java, "migration-test.db")
-            .addMigrations(AppDatabase.MIGRATION_1_2)
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3)
             .allowMainThreadQueries()
             .build()
         val seances = base.seanceDao().toutes().first()
@@ -41,6 +42,7 @@ class MigrationTest {
         assertEquals(540, seances[0].score)
         assertEquals(6, seances[0].flechesParVolee)
         assertEquals("", seances[0].volees)
+        assertEquals(32, seances[0].uuid.length)
         assertEquals("5,2", base.reglageDao().pourDistance(18)?.hauteurViseur)
         base.close()
     }

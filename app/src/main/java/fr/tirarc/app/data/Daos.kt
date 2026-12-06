@@ -14,6 +14,12 @@ interface SeanceDao {
     @Query("SELECT * FROM seances WHERE id = :id")
     suspend fun parId(id: Long): Seance?
 
+    @Query("SELECT * FROM seances")
+    suspend fun liste(): List<Seance>
+
+    @Query("SELECT * FROM seances WHERE uuid = :uuid")
+    suspend fun parUuid(uuid: String): Seance?
+
     @Upsert
     suspend fun enregistrer(seance: Seance)
 
