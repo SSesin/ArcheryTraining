@@ -1,0 +1,204 @@
+package fr.tirarc.app.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import fr.tirarc.app.data.Reglage
+import fr.tirarc.app.data.Seance
+import java.time.LocalDate
+
+private const val MS_PAR_JOUR = 86_400_000L
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SeanceEditScreen(vm: AppViewModel, id: Long, onFini: () -> Unit) {
+    val nouveau = id == 0L
+    var charge by rememberSaveable { mutableStateOf(nouveau) }
+    var jour by rememberSaveable { mutableStateOf(LocalDate.now().toEpochDay()) }
+    var distance by rememberSaveable { mutableStateOf("") }
+    var cible by rememberSaveable { mutableStateOf("") }
+    var score by rememberSaveable { mutableStateOf("") }
+    var fleches by rememberSaveable { mutableStateOf("") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    var choixDate by rememberSaveable { mutableStateOf(false) }
+    var confirmerSuppr by rememberSaveable { mutableStateOf(false) }
+    var existante by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(id) {
+        if (!nouveau && !charge) {
+            vm.seance(id)?.let { s ->
+                jour = s.dateJour
+                distance = s.distanceM.toString()
+                cible = s.cibleCm.toString()
+                score = s.score.toString()
+                fleches = s.nbFleches?.toString() ?: ""
+                notes = s.notes
+                existante = true
+            }
+            charge = true
+        }
+    }
+
+    // Réglage enregistré pour la distance saisie, affiché comme rappel.
+    val distanceInt = distance.toIntOrNull()
+    val reglage by produceState<Reglage?>(null, distanceInt) {
+        value = distanceInt?.let { vm.reglage(it) }
+    }
+
+    val valide = distance.toIntOrNull() != null && cible.toIntOrNull() != null && score.toIntOrNull() != null
+
+    fun construire() = Seance(
+        id = if (nouveau) 0 else id,
+        dateJour = jour,
+        distanceM = distance.toInt(),
+        cibleCm = cible.toInt(),
+        score = score.toInt(),
+        nbFleches = fleches.toIntOrNull(),
+        notes = notes.trim(),
+    )
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(if (nouveau) "Nouvel entraînement" else "Entraînement") },
+                navigationIcon = {
+                    IconButton(onClick = onFini) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Retour") }
+                },
+                actions = {
+                    if (existante) {
+                        IconButton(onClick = { confirmerSuppr = true }) { Icon(Icons.Filled.Delete, "Supprimer") }
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            OutlinedButton(onClick = { choixDate = true }, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Filled.DateRange, null)
+                Text("  " + formatDate(jour))
+            }
+
+            Text("Distance de tir", style = MaterialTheme.typography.titleSmall)
+            ChoixRapide(DISTANCES_COURANTES, distance, "m") { distance = it.toString() }
+            ChampNombre(distance, { distance = it }, "Distance", Modifier.fillMaxWidth(), "m")
+
+            reglage?.let { r -> RappelReglage(r) }
+
+            Text("Taille de la cible", style = MaterialTheme.typography.titleSmall)
+            ChoixRapide(CIBLES_COURANTES, cible, "cm") { cible = it.toString() }
+            ChampNombre(cible, { cible = it }, "Cible", Modifier.fillMaxWidth(), "cm")
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ChampNombre(score, { score = it }, "Score", Modifier.weight(1f), "pts")
+                ChampNombre(fleches, { fleches = it }, "Flèches (facultatif)", Modifier.weight(1f))
+            }
+
+            OutlinedTextField(
+                value = notes,
+                onValueChange = { notes = it },
+                label = { Text("Notes (météo, sensations…)") },
+                minLines = 3,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Button(
+                onClick = { vm.enregistrerSeance(construire()); onFini() },
+                enabled = valide,
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Enregistrer") }
+        }
+    }
+
+    if (choixDate) {
+        val etat = rememberDatePickerState(initialSelectedDateMillis = jour * MS_PAR_JOUR)
+        DatePickerDialog(
+            onDismissRequest = { choixDate = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    etat.selectedDateMillis?.let { jour = it / MS_PAR_JOUR }
+                    choixDate = false
+                }) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { choixDate = false }) { Text("Annuler") } },
+        ) { DatePicker(etat) }
+    }
+
+    if (confirmerSuppr) {
+        AlertDialog(
+            onDismissRequest = { confirmerSuppr = false },
+            title = { Text("Supprimer cet entraînement ?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.supprimerSeance(construireOuVide(id, jour))
+                    confirmerSuppr = false
+                    onFini()
+                }) { Text("Supprimer") }
+            },
+            dismissButton = { TextButton(onClick = { confirmerSuppr = false }) { Text("Annuler") } },
+        )
+    }
+}
+
+/** Room supprime par clé primaire : seul l'identifiant compte. */
+private fun construireOuVide(id: Long, jour: Long) = Seance(id = id, dateJour = jour, distanceM = 0, cibleCm = 0, score = 0)
+
+@Composable
+fun RappelReglage(r: Reglage) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(Modifier.padding(12.dp)) {
+            Text("Votre réglage à ${r.distanceM} m", style = MaterialTheme.typography.labelLarge)
+            Text(
+                listOfNotNull(
+                    r.hauteurViseur.takeIf { it.isNotBlank() }?.let { "Hauteur : $it" },
+                    r.deriveViseur.takeIf { it.isNotBlank() }?.let { "Dérive : $it" },
+                ).joinToString("   ").ifEmpty { "—" },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            if (r.notes.isNotBlank()) Text(r.notes, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
