@@ -1,0 +1,41 @@
+name: Créer la clé de signature (une seule fois)
+
+# À lancer une seule fois, après avoir créé le secret KEYSTORE_PASSWORD
+# (Settings › Secrets and variables › Actions). La clé est créée ici, chiffrée avec
+# ce mot de passe, puis enregistrée dans le dépôt (dossier signature/).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  creer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Créer la clé
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_PASSWORD" ]; then echo "Le secret KEYSTORE_PASSWORD est absent."; exit 1; fi
+          if [ -f signature/release.jks ]; then echo "La clé existe déjà, rien à faire."; exit 1; fi
+          mkdir -p signature
+          keytool -genkeypair -storetype PKCS12 -keystore signature/release.jks -alias tirarc \
+            -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=TirArc" \
+            -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD"
+          keytool -list -v -keystore signature/release.jks -storepass "$KEYSTORE_PASSWORD" \
+            | grep -E "SHA1:|SHA256:" | sed 's/^[[:space:]]*//' > signature/empreintes.txt
+          cat signature/empreintes.txt >> "$GITHUB_STEP_SUMMARY"
+      - name: Enregistrer la clé dans le dépôt
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add signature/
+          git commit -m "Clé de signature fixe (chiffrée)"
+          git push
