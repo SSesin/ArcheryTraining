@@ -1,0 +1,42 @@
+rules_version = '2';
+// Règles de sécurité de la base en ligne : à copier dans la console Firebase
+// (Firestore Database > Règles).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function connecte() { return request.auth != null; }
+    function estMoi(uid) { return connecte() && request.auth.uid == uid; }
+    function estAmiDe(uid) {
+      return connecte() && request.auth.uid in get(/databases/$(database)/documents/users/$(uid)).data.amis;
+    }
+
+    // Codes amis : lisibles par les personnes connectées, créés par leur propriétaire.
+    match /codes/{code} {
+      allow read: if connecte();
+      allow create: if connecte() && request.resource.data.uid == request.auth.uid;
+    }
+
+    match /users/{uid} {
+      allow read: if connecte();
+      allow create: if estMoi(uid);
+      // Moi : je modifie mon pseudo et ma liste d'amis (le code ami ne change pas).
+      allow update: if estMoi(uid)
+        && request.resource.data.codeAmi == resource.data.codeAmi;
+      // Un autre archer : il peut seulement s'ajouter ou se retirer de ma liste d'amis.
+      allow update: if connecte() && !estMoi(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['amis'])
+        && request.resource.data.amis.hasOnly(resource.data.amis.concat([request.auth.uid]))
+        && resource.data.amis.hasOnly(request.resource.data.amis.concat([request.auth.uid]));
+
+      // Séances : visibles par moi et mes amis, modifiables par moi seul.
+      match /seances/{id} {
+        allow read: if estMoi(uid) || estAmiDe(uid);
+        allow write: if estMoi(uid);
+      }
+      // Notes : privées.
+      match /notes/{id} {
+        allow read, write: if estMoi(uid);
+      }
+    }
+  }
+}

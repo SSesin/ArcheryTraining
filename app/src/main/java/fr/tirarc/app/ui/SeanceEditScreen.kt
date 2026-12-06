@@ -47,6 +47,7 @@ import fr.tirarc.app.data.decoderVolees
 import fr.tirarc.app.data.encoderVolees
 import androidx.compose.material3.FilterChip
 import java.time.LocalDate
+import java.util.UUID
 
 private const val MS_PAR_JOUR = 86_400_000L
 
@@ -68,6 +69,7 @@ fun SeanceEditScreen(vm: AppViewModel, id: Long, onFini: () -> Unit) {
     var voleesTxt by rememberSaveable { mutableStateOf("") }
     var parVolee by rememberSaveable { mutableStateOf("6") }
     var voleeASupprimer by rememberSaveable { mutableStateOf(-1) }
+    var uuid by rememberSaveable { mutableStateOf(UUID.randomUUID().toString()) }
     val volees = decoderVolees(voleesTxt)
     val nbParVolee = parVolee.toIntOrNull()?.takeIf { it > 0 } ?: 6
 
@@ -81,6 +83,7 @@ fun SeanceEditScreen(vm: AppViewModel, id: Long, onFini: () -> Unit) {
                 fleches = s.nbFleches?.toString() ?: ""
                 notes = s.notes
                 voleesTxt = s.volees
+                uuid = s.uuid
                 parVolee = s.flechesParVolee.toString()
                 modeVolees = s.volees.isNotBlank()
                 existante = true
@@ -108,6 +111,7 @@ fun SeanceEditScreen(vm: AppViewModel, id: Long, onFini: () -> Unit) {
         notes = notes.trim(),
         flechesParVolee = nbParVolee,
         volees = if (modeVolees) voleesTxt else "",
+        uuid = uuid,
     )
 
     Scaffold(
@@ -224,7 +228,7 @@ fun SeanceEditScreen(vm: AppViewModel, id: Long, onFini: () -> Unit) {
             title = { Text("Supprimer cet entraînement ?") },
             confirmButton = {
                 TextButton(onClick = {
-                    vm.supprimerSeance(construireOuVide(id, jour))
+                    vm.supprimerSeance(construireOuVide(id, jour).copy(uuid = uuid))
                     confirmerSuppr = false
                     onFini()
                 }) { Text("Supprimer") }

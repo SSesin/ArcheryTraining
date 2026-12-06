@@ -5,6 +5,11 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+// La partie en ligne (Firebase) n'est activée que si google-services.json est présent.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "fr.tirarc.app"
     compileSdk = 35
@@ -17,11 +22,24 @@ android {
         versionName = "1.0"
     }
 
+    // Clé de signature fixe (fournie par GitHub Actions) : indispensable pour que chaque
+    // nouvelle version s'installe par-dessus l'ancienne et pour la connexion Google.
+    val cleFichier = System.getenv("KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+    signingConfigs {
+        if (cleFichier != null) {
+            create("fixe") {
+                storeFile = cleFichier
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = "tirarc"
+                keyPassword = System.getenv("KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Signé avec la clé de debug pour pouvoir l'installer directement.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (cleFichier != null) signingConfigs.getByName("fixe") else signingConfigs.getByName("debug")
         }
     }
     compileOptions {
@@ -62,6 +80,14 @@ dependencies {
     implementation("androidx.room:room-runtime:$room")
     implementation("androidx.room:room-ktx:$room")
     ksp("androidx.room:room-compiler:$room")
+
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-auth")
+    implementation("com.google.firebase:firebase-firestore")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")

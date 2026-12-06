@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +37,7 @@ object Routes {
     const val SEANCE = "seance/{id}"
     const val REGLAGES = "reglages"
     const val STATS = "stats"
+    const val AMIS = "amis"
     const val REGLAGE = "reglage/{distance}"
     fun seance(id: Long) = "seance/$id"
     fun reglage(distance: Int) = "reglage/$distance"
@@ -64,11 +66,12 @@ fun TirArcApp() {
 
         Scaffold(
             bottomBar = {
-                if (route == Routes.SEANCES || route == Routes.STATS || route == Routes.REGLAGES) {
+                if (route in listOf(Routes.SEANCES, Routes.STATS, Routes.AMIS, Routes.REGLAGES)) {
                     NavigationBar {
                         listOf(
-                            Triple(Routes.SEANCES, "Entraînements", Icons.AutoMirrored.Filled.List),
+                            Triple(Routes.SEANCES, "Séances", Icons.AutoMirrored.Filled.List),
                             Triple(Routes.STATS, "Statistiques", Icons.Filled.Star),
+                            Triple(Routes.AMIS, "Amis", Icons.Filled.Person),
                             Triple(Routes.REGLAGES, "Réglages", Icons.Filled.Settings),
                         ).forEach { (r, label, icon) ->
                             NavigationBarItem(
@@ -105,6 +108,7 @@ fun TirArcApp() {
                 composable(Routes.STATS) {
                     StatsScreen(vm, onOuvrir = { nav.navigate(Routes.seance(it)) })
                 }
+                composable(Routes.AMIS) { AmisScreen(vm) }
                 composable(Routes.REGLAGES) {
                     ReglagesScreen(vm, onOuvrir = { nav.navigate(Routes.reglage(it)) })
                 }

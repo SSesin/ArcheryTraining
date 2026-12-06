@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "726260893466",
+    "project_id": "archerytraining-2b53e",
+    "storage_bucket": "archerytraining-2b53e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:726260893466:android:629bf72bdba1c469794ea3",
+        "android_client_info": {
+          "package_name": "fr.tirarc.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "726260893466-rjgathqp5vcf4inse7sl52uqjlo5ue33.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "fr.tirarc.app",
+            "certificate_hash": "c387d5b14520c5c67ab9477d3c985a3ebd8ba659"
+          }
+        },
+        {
+          "client_id": "726260893466-js4kski5l2875lthmvbdee1tggu9436v.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAQa5BGgVcK-eaQguNWXzNRB3zEEvMsC4Q"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "726260893466-js4kski5l2875lthmvbdee1tggu9436v.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

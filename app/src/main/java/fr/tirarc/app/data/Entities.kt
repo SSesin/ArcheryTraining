@@ -3,6 +3,7 @@ package fr.tirarc.app.data
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import java.util.UUID
 
 /** Une séance d'entraînement. La date est stockée en nombre de jours depuis le 1er janvier 1970. */
 @Entity(tableName = "seances")
@@ -18,6 +19,8 @@ data class Seance(
     @ColumnInfo(defaultValue = "6") val flechesParVolee: Int = 6,
     /** Détail des volées, voir [decoderVolees]. Vide si seul le score total a été saisi. */
     @ColumnInfo(defaultValue = "''") val volees: String = "",
+    /** Identifiant unique, utilisé pour la sauvegarde en ligne. */
+    @ColumnInfo(defaultValue = "''") val uuid: String = UUID.randomUUID().toString(),
 )
 
 /** Le réglage de l'arc pour une distance donnée (une seule fiche par distance). */

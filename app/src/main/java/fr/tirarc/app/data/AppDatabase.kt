@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [Seance::class, Reglage::class], version = 2, exportSchema = true)
+@Database(entities = [Seance::class, Reglage::class], version = 3, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun seanceDao(): SeanceDao
     abstract fun reglageDao(): ReglageDao
@@ -21,6 +21,14 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** Version 3 : identifiant unique par séance pour la sauvegarde en ligne. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE seances ADD COLUMN uuid TEXT NOT NULL DEFAULT ''")
+                db.execSQL("UPDATE seances SET uuid = lower(hex(randomblob(16))) WHERE uuid = ''")
+            }
+        }
+
         @Volatile private var instance: AppDatabase? = null
 
         fun get(context: Context): AppDatabase =
@@ -29,7 +37,7 @@ abstract class AppDatabase : RoomDatabase() {
                     context.applicationContext,
                     AppDatabase::class.java,
                     "tirarc.db",
-                ).addMigrations(MIGRATION_1_2).build().also { instance = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
             }
     }
 }

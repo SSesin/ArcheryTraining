@@ -21,7 +21,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Tests
         run: ./gradlew testDebugUnitTest --stacktrace
+      - name: Utiliser la clé de signature fixe
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        if: env.KEYSTORE_PASSWORD != '' && hashFiles('signature/release.jks') != ''
+        run: echo "KEYSTORE_FILE=$GITHUB_WORKSPACE/signature/release.jks" >> "$GITHUB_ENV"
       - name: Construire
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: ./gradlew assembleRelease --stacktrace
       - name: Rapport de tests en cas d'échec
         if: failure()
@@ -36,7 +43,7 @@ jobs:
           name: TirArc-apk
           path: TirArc.apk
       - name: Publier une version téléchargeable
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
