@@ -66,7 +66,7 @@ private fun f2(d: Double) = String.format(Locale.FRENCH, "%.2f", d)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StatsScreen(vm: AppViewModel, onOuvrir: (Long) -> Unit) {
+fun StatsScreen(vm: AppViewModel, onOuvrir: (Long) -> Unit, onTrophees: () -> Unit) {
     val toutes by vm.seances.collectAsState()
     var periode by rememberSaveable { mutableStateOf(Periode.MOIS) }
     var debutPerso by rememberSaveable { mutableStateOf(LocalDate.now().minusDays(30).toEpochDay()) }
@@ -88,7 +88,14 @@ fun StatsScreen(vm: AppViewModel, onOuvrir: (Long) -> Unit) {
     val seances = dansPeriode.filter { distance == null || it.distanceM == distance }
     val stats = calculerStats(seances)
 
-    Scaffold(topBar = { TopAppBar(title = { Text("Statistiques") }) }) { padding ->
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Statistiques") },
+                actions = { TextButton(onClick = onTrophees) { Text("🏆 Trophées") } },
+            )
+        },
+    ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(16.dp),

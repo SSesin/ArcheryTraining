@@ -40,6 +40,7 @@ import fr.tirarc.app.data.flechesConnues
 import fr.tirarc.app.data.formatMoyenne
 import fr.tirarc.app.data.moyenneParFleche
 import fr.tirarc.app.data.nbVolees
+import fr.tirarc.app.data.tropheesDeSeance
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -130,6 +131,10 @@ private fun CarteSeance(s: Seance, onClick: () -> Unit) {
                     s.flechesConnues()?.let { "$it flèches" },
                     s.moyenneParFleche()?.let { "moy. ${formatMoyenne(it)} / flèche" },
                 )
+                val nbTrophees = tropheesDeSeance(s, emptyList()).sumOf { it.second }
+                if (nbTrophees > 0) {
+                    Text("🏆 $nbTrophees trophée" + if (nbTrophees > 1) "s" else "", style = MaterialTheme.typography.labelMedium)
+                }
                 if (details.isNotEmpty()) {
                     Text(details.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
                 }

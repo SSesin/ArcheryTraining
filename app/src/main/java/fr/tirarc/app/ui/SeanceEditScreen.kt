@@ -46,6 +46,9 @@ import fr.tirarc.app.data.Volee
 import fr.tirarc.app.data.decoderVolees
 import fr.tirarc.app.data.encoderVolees
 import fr.tirarc.app.data.formatMoyenne
+import fr.tirarc.app.data.nouveauxTrophees
+import fr.tirarc.app.data.tropheesDeSeance
+import androidx.compose.runtime.collectAsState
 import androidx.compose.material3.FilterChip
 import java.time.LocalDate
 import java.util.UUID
@@ -71,6 +74,8 @@ fun SeanceEditScreen(vm: AppViewModel, id: Long, onFini: () -> Unit) {
     var parVolee by rememberSaveable { mutableStateOf("6") }
     var voleeASupprimer by rememberSaveable { mutableStateOf(-1) }
     var uuid by rememberSaveable { mutableStateOf(UUID.randomUUID().toString()) }
+    var nouveaux by rememberSaveable { mutableStateOf(listOf<String>()) }
+    val toutesSeances by vm.seances.collectAsState()
     val volees = decoderVolees(voleesTxt)
     val nbParVolee = parVolee.toIntOrNull()?.takeIf { it > 0 } ?: 6
 
@@ -188,8 +193,32 @@ fun SeanceEditScreen(vm: AppViewModel, id: Long, onFini: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
             )
 
+            // Trophées gagnés par cette séance (volées et séance).
+            if (valide) {
+                val courante = construire()
+                val avant = toutesSeances.filter {
+                    it.uuid != uuid && (it.dateJour < courante.dateJour || (it.dateJour == courante.dateJour && it.id < courante.id))
+                }
+                val gagnes = tropheesDeSeance(courante, avant)
+                if (gagnes.isNotEmpty()) {
+                    Text("Trophées de cette séance", style = MaterialTheme.typography.titleSmall)
+                    gagnes.forEach { (t, n) ->
+                        Text(
+                            "${t.icone}  ${t.nom}" + if (n > 1) "  ×$n" else "",
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                }
+            }
+
             Button(
-                onClick = { vm.enregistrerSeance(construire()); onFini() },
+                onClick = {
+                    val s = construire()
+                    val gagnes = nouveauxTrophees(toutesSeances, toutesSeances.filter { it.uuid != uuid } + s)
+                    vm.enregistrerSeance(s)
+                    if (gagnes.isEmpty()) onFini()
+                    else nouveaux = gagnes.map { "${it.icone}  ${it.nom}\n${it.description}" }
+                },
                 enabled = valide,
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Enregistrer") }
@@ -208,6 +237,19 @@ fun SeanceEditScreen(vm: AppViewModel, id: Long, onFini: () -> Unit) {
             },
             dismissButton = { TextButton(onClick = { choixDate = false }) { Text("Annuler") } },
         ) { DatePicker(etat) }
+    }
+
+    if (nouveaux.isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { nouveaux = emptyList(); onFini() },
+            title = { Text("🎉 Nouveau trophée !") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    nouveaux.forEach { Text(it) }
+                }
+            },
+            confirmButton = { TextButton(onClick = { nouveaux = emptyList(); onFini() }) { Text("Super !") } },
+        )
     }
 
     if (voleeASupprimer >= 0) {

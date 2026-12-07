@@ -38,6 +38,7 @@ object Routes {
     const val REGLAGES = "reglages"
     const val STATS = "stats"
     const val AMIS = "amis"
+    const val TROPHEES = "trophees"
     const val REGLAGE = "reglage/{distance}"
     fun seance(id: Long) = "seance/$id"
     fun reglage(distance: Int) = "reglage/$distance"
@@ -106,7 +107,14 @@ fun TirArcApp() {
                     )
                 }
                 composable(Routes.STATS) {
-                    StatsScreen(vm, onOuvrir = { nav.navigate(Routes.seance(it)) })
+                    StatsScreen(
+                        vm,
+                        onOuvrir = { nav.navigate(Routes.seance(it)) },
+                        onTrophees = { nav.navigate(Routes.TROPHEES) },
+                    )
+                }
+                composable(Routes.TROPHEES) {
+                    TropheesScreen(vm, onRetour = { nav.popBackStack() })
                 }
                 composable(Routes.AMIS) { AmisScreen(vm) }
                 composable(Routes.REGLAGES) {
