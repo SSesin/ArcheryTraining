@@ -69,24 +69,34 @@ class TropheesTest {
 
     @Test
     fun voleesColorees() {
-        val s = seance(1, 1, "X,10,9;8,7,9;10,10,X;X,X,X;6,5,M")
+        // Une volée ne reçoit que son meilleur trophée de couleur.
+        val s = seance(1, 1, "X,10,9;8,7,9;10,10,X;X,X,X;6,5,M;5,6,5")
         val t = tropheesDeSeance(s, emptyList()).associate { it.first.id to it.second }
-        assertEquals(3, t["volee_jaune"])      // X,10,9 / 10,10,X / X,X,X
-        assertEquals(4, t["volee_rouge"])      // + 8,7,9
-        assertEquals(2, t["volee_parfaite"])
-        assertEquals(1, t["volee_mouche"])
-        assertEquals(4, t["volee_blanche"])
-        assertNull(t["seance_sans_rate"])      // un M dans la dernière volée
+        assertEquals(1, t["volee_jaune"])      // X,10,9
+        assertEquals(1, t["volee_rouge"])      // 8,7,9
+        assertEquals(1, t["volee_parfaite"])   // 10,10,X
+        assertEquals(1, t["volee_mouche"])     // X,X,X
+        assertEquals(1, t["volee_bleue"])      // 5,6,5
+        assertNull(t["volee_blanche"])
+        assertNull(t["seance_sans_rate"])      // un M dans la 5e volée
     }
 
     @Test
-    fun seanceSansRateEtEnOr() {
-        val s = seance(1, 1, "X,10,9;9,9,10")
-        val t = ids(s)
-        assert("seance_sans_rate" in t)
+    fun seanceUnSeulTropheeDeCouleur() {
+        val t = ids(seance(1, 1, "X,10,9;9,9,10"))
         assert("seance_or" in t)
+        assert("seance_rouge" !in t)
+        assert("seance_sans_rate" !in t)
+        assert("seance_sans_rate" in ids(seance(2, 1, "5,5,5;6,6,1")))
         // Une volée saisie en total seul : pas de trophée « sans raté » (détail inconnu).
-        assert("seance_sans_rate" !in ids(seance(2, 1, "X,10,9;T27")))
+        assert("seance_sans_rate" !in ids(seance(3, 1, "X,10,9;T27")))
+    }
+
+    @Test
+    fun moyenne9RemplaceMoyenne8() {
+        val t = ids(seance(1, 1, "9,9,9;9,9,9;9,9,9;9,9,9"))
+        assert("seance_moy9" in t)
+        assert("seance_moy8" !in t)
     }
 
     @Test

@@ -13,6 +13,8 @@ class Trophee(
     val nom: String,
     val description: String,
     val objectif: Int = 1,
+    /** Trophées d'un même groupe : on ne garde que le meilleur (le premier de la liste). */
+    val groupe: String? = null,
     val testVolee: ((Volee) -> Boolean)? = null,
     val testSeance: ((Seance, List<Seance>) -> Boolean)? = null,
     val progression: ((List<Seance>) -> Int)? = null,
@@ -56,33 +58,38 @@ private fun paliers(
 
 val TROPHEES: List<Trophee> = listOf(
     // ---------- Volées (saisies flèche par flèche, au moins 3 flèches) ----------
-    Trophee("volee_blanche", Niveau.VOLEE, "⚪", "Volée sur la cible", "Aucune flèche hors de la cible dans la volée",
-        testVolee = { v -> v.toutes { it != "M" } }),
-    Trophee("volee_bleue", Niveau.VOLEE, "🔵", "Volée bleue", "Toutes les flèches dans le bleu ou mieux (5 et plus)",
-        testVolee = { v -> v.toutes { valeurFleche(it) >= 5 } }),
-    Trophee("volee_rouge", Niveau.VOLEE, "🔴", "Volée rouge", "Toutes les flèches dans le rouge ou mieux (7 et plus)",
-        testVolee = { v -> v.toutes { valeurFleche(it) >= 7 } }),
-    Trophee("volee_jaune", Niveau.VOLEE, "🟡", "Volée jaune", "Toutes les flèches dans le jaune (9, 10 ou X)",
-        testVolee = { v -> v.toutes { it in JAUNE } }),
-    Trophee("volee_parfaite", Niveau.VOLEE, "💯", "Volée parfaite", "Toutes les flèches à 10 ou X",
-        testVolee = { v -> v.toutes { it == "10" || it == "X" } }),
+    // Une volée ne reçoit qu'un seul de ces trophées : le meilleur (ordre de la liste).
     Trophee("volee_mouche", Niveau.VOLEE, "🎯", "Plein centre", "Toutes les flèches dans le X",
-        testVolee = { v -> v.toutes { it == "X" } }),
+        groupe = "volee", testVolee = { v -> v.toutes { it == "X" } }),
+    Trophee("volee_parfaite", Niveau.VOLEE, "💯", "Volée parfaite", "Toutes les flèches à 10 ou X",
+        groupe = "volee", testVolee = { v -> v.toutes { it == "10" || it == "X" } }),
+    Trophee("volee_jaune", Niveau.VOLEE, "🟡", "Volée jaune", "Toutes les flèches dans le jaune (9, 10 ou X)",
+        groupe = "volee", testVolee = { v -> v.toutes { it in JAUNE } }),
+    Trophee("volee_rouge", Niveau.VOLEE, "🔴", "Volée rouge", "Toutes les flèches dans le rouge ou mieux (7 et plus)",
+        groupe = "volee", testVolee = { v -> v.toutes { valeurFleche(it) >= 7 } }),
+    Trophee("volee_bleue", Niveau.VOLEE, "🔵", "Volée bleue", "Toutes les flèches dans le bleu ou mieux (5 et plus)",
+        groupe = "volee", testVolee = { v -> v.toutes { valeurFleche(it) >= 5 } }),
+    Trophee("volee_blanche", Niveau.VOLEE, "⚪", "Volée sur la cible", "Aucune flèche hors de la cible dans la volée",
+        groupe = "volee", testVolee = { v -> v.toutes { it != "M" } }),
 
     // ---------- Séances ----------
-    Trophee("seance_sans_rate", Niveau.SEANCE, "✅", "Séance sans raté",
-        "Aucune flèche hors de la cible de toute la séance (volées saisies flèche par flèche)",
-        testSeance = { s, _ -> s.voleesDetaillees()?.all { v -> v.fleches!!.none { it == "M" } } == true }),
-    Trophee("seance_rouge", Niveau.SEANCE, "❤️", "Séance rouge",
-        "Toutes les flèches de la séance dans le rouge ou mieux (au moins 2 volées)",
-        testSeance = { s, _ -> s.voleesDetaillees()?.let { vs -> vs.size >= 2 && vs.all { v -> v.fleches!!.all { valeurFleche(it) >= 7 } } } == true }),
+    // Une séance ne reçoit qu'un seul de ces trois trophées : le meilleur.
     Trophee("seance_or", Niveau.SEANCE, "🏅", "Séance en or",
-        "Toutes les flèches de la séance dans le jaune (au moins 2 volées)",
+        "Toutes les flèches de la séance dans le jaune (au moins 2 volées)", groupe = "seance_couleur",
         testSeance = { s, _ -> s.voleesDetaillees()?.let { vs -> vs.size >= 2 && vs.all { v -> v.fleches!!.all { it in JAUNE } } } == true }),
-    Trophee("seance_moy8", Niveau.SEANCE, "⭐", "Moyenne de 8", "Moyenne de 8 ou plus par flèche sur une séance d'au moins 12 flèches",
-        testSeance = { s, _ -> (s.flechesConnues() ?: 0) >= 12 && (s.moyenneParFleche() ?: 0.0) >= 8.0 }),
+    Trophee("seance_rouge", Niveau.SEANCE, "❤️", "Séance rouge",
+        "Toutes les flèches de la séance dans le rouge ou mieux (au moins 2 volées)", groupe = "seance_couleur",
+        testSeance = { s, _ -> s.voleesDetaillees()?.let { vs -> vs.size >= 2 && vs.all { v -> v.fleches!!.all { valeurFleche(it) >= 7 } } } == true }),
+    Trophee("seance_sans_rate", Niveau.SEANCE, "✅", "Séance sans raté",
+        "Aucune flèche hors de la cible de toute la séance (volées saisies flèche par flèche)", groupe = "seance_couleur",
+        testSeance = { s, _ -> s.voleesDetaillees()?.all { v -> v.fleches!!.none { it == "M" } } == true }),
+    // Idem pour les moyennes : 9 l'emporte sur 8.
     Trophee("seance_moy9", Niveau.SEANCE, "🌟", "Moyenne de 9", "Moyenne de 9 ou plus par flèche sur une séance d'au moins 12 flèches",
+        groupe = "seance_moyenne",
         testSeance = { s, _ -> (s.flechesConnues() ?: 0) >= 12 && (s.moyenneParFleche() ?: 0.0) >= 9.0 }),
+    Trophee("seance_moy8", Niveau.SEANCE, "⭐", "Moyenne de 8", "Moyenne de 8 ou plus (et moins de 9) par flèche sur une séance d'au moins 12 flèches",
+        groupe = "seance_moyenne",
+        testSeance = { s, _ -> (s.flechesConnues() ?: 0) >= 12 && (s.moyenneParFleche() ?: 0.0) >= 8.0 }),
     Trophee("seance_reguliere", Niveau.SEANCE, "📏", "Métronome",
         "Au moins 4 volées dont les totaux ne s'écartent pas de plus de 5 points",
         testSeance = { s, _ ->
@@ -114,22 +121,33 @@ val TROPHEES: List<Trophee> = listOf(
     paliers("points_", "💰", listOf(10_000, 100_000),
         { "${"%,d".format(it).replace(',', ' ')} points" }, { "Marquer ${"%,d".format(it).replace(',', ' ')} points au total" }) { ss -> ss.sumOf { it.score } }
 
-/** Trophées de volée et de séance obtenus par une séance donnée ([avant] = séances antérieures). */
-fun tropheesDeSeance(s: Seance, avant: List<Seance>): List<Pair<Trophee, Int>> =
-    TROPHEES.mapNotNull { t ->
-        val n = when {
-            t.testVolee != null -> decoderVolees(s.volees).count(t.testVolee)
-            t.testSeance != null -> if (t.testSeance.invoke(s, avant)) 1 else 0
-            else -> 0
-        }
-        if (n > 0) t to n else null
+/** Garde, dans chaque groupe, seulement le premier trophée (le meilleur). */
+private fun List<Trophee>.meilleursParGroupe() = distinctBy { it.groupe ?: it.id }
+
+/** Trophées de volée et de séance obtenus par une séance, avec le nombre de fois. */
+private fun gagnes(s: Seance, avant: List<Seance>): Map<String, Int> {
+    val compte = mutableMapOf<String, Int>()
+    for (v in decoderVolees(s.volees)) {
+        TROPHEES.filter { it.testVolee?.invoke(v) == true }.meilleursParGroupe()
+            .forEach { compte[it.id] = (compte[it.id] ?: 0) + 1 }
     }
+    TROPHEES.filter { it.testSeance?.invoke(s, avant) == true }.meilleursParGroupe()
+        .forEach { compte[it.id] = (compte[it.id] ?: 0) + 1 }
+    return compte
+}
+
+/** Trophées de volée et de séance obtenus par une séance donnée ([avant] = séances antérieures). */
+fun tropheesDeSeance(s: Seance, avant: List<Seance>): List<Pair<Trophee, Int>> {
+    val g = gagnes(s, avant)
+    return TROPHEES.mapNotNull { t -> g[t.id]?.let { t to it } }
+}
 
 private val ordreChrono = compareBy<Seance>({ it.dateJour }, { it.id })
 
 /** État de tous les trophées pour l'ensemble des séances. */
 fun calculerTrophees(seances: List<Seance>): List<EtatTrophee> {
     val triees = seances.sortedWith(ordreChrono)
+    val parSeance = triees.mapIndexed { i, s -> gagnes(s, triees.subList(0, i)) }
     return TROPHEES.map { t ->
         when (t.niveau) {
             Niveau.CARRIERE -> {
@@ -152,12 +170,9 @@ fun calculerTrophees(seances: List<Seance>): List<EtatTrophee> {
             else -> {
                 var nb = 0
                 var date: Long? = null
-                triees.forEachIndexed { i, s ->
-                    val n = when {
-                        t.testVolee != null -> decoderVolees(s.volees).count(t.testVolee)
-                        else -> if (t.testSeance!!.invoke(s, triees.subList(0, i))) 1 else 0
-                    }
-                    if (n > 0 && date == null) date = s.dateJour
+                parSeance.forEachIndexed { i, g ->
+                    val n = g[t.id] ?: 0
+                    if (n > 0 && date == null) date = triees[i].dateJour
                     nb += n
                 }
                 EtatTrophee(t, nb, date, nb)
