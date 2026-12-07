@@ -36,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import fr.tirarc.app.data.Seance
+import fr.tirarc.app.data.calculerStats
 import fr.tirarc.app.data.flechesConnues
 import fr.tirarc.app.data.formatMoyenne
 import fr.tirarc.app.data.moyenneParFleche
@@ -107,6 +108,8 @@ private fun Resume(seances: List<Seance>) {
             Stat("Séances", seances.size.toString())
             Stat("Meilleur score", meilleur.toString())
             Stat("Moyenne", String.format(Locale.FRENCH, "%.1f", moyenne))
+            // Total des points / total des flèches, sur les séances dont le nombre de flèches est connu.
+            calculerStats(seances).moyenneParFleche?.let { Stat("Moy. / flèche", formatMoyenne(it)) }
         }
     }
 }
