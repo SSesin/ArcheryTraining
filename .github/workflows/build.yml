@@ -20,7 +20,8 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - name: Tests
-        run: ./gradlew testDebugUnitTest --stacktrace
+        # Robolectric télécharge parfois mal ses fichiers Android : on réessaie une fois.
+        run: ./gradlew testDebugUnitTest --stacktrace || ./gradlew testDebugUnitTest --stacktrace
       - name: Utiliser la clé de signature fixe
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
