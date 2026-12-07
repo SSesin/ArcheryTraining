@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import fr.tirarc.app.data.VALEURS_FLECHE
 import fr.tirarc.app.data.Volee
+import fr.tirarc.app.data.formatMoyenne
+import fr.tirarc.app.data.moyenne
 
 /** Couleurs des zones d'un blason : or, rouge, bleu, noir, blanc ; gris pour une flèche manquée. */
 fun couleurFleche(v: String): Pair<Color, Color> = when (v) {
@@ -67,7 +69,7 @@ fun PastilleFleche(v: String, taille: Dp = 28.dp, onClick: (() -> Unit)? = null)
 /** Ligne récapitulative d'une volée déjà saisie. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun LigneVolee(numero: Int, v: Volee, onClick: () -> Unit) {
+fun LigneVolee(numero: Int, v: Volee, flechesParVolee: Int, onClick: () -> Unit) {
     Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("V$numero", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(end = 8.dp))
@@ -80,7 +82,12 @@ fun LigneVolee(numero: Int, v: Volee, onClick: () -> Unit) {
                     Text("Total saisi directement", style = MaterialTheme.typography.bodySmall)
                 }
             }
-            Text(v.total.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Column(horizontalAlignment = Alignment.End) {
+                Text(v.total.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                v.moyenne(flechesParVolee)?.let {
+                    Text("moy. ${formatMoyenne(it)}", style = MaterialTheme.typography.labelSmall)
+                }
+            }
         }
     }
 }

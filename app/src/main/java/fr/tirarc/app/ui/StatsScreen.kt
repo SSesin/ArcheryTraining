@@ -48,6 +48,9 @@ import fr.tirarc.app.data.Seance
 import fr.tirarc.app.data.Stats
 import fr.tirarc.app.data.VALEURS_FLECHE
 import fr.tirarc.app.data.calculerStats
+import fr.tirarc.app.data.formatMoyenne
+import fr.tirarc.app.data.moyenneParFleche
+import fr.tirarc.app.data.nbVolees
 import java.time.LocalDate
 import java.util.Locale
 import kotlin.math.abs
@@ -286,7 +289,14 @@ private fun LigneSeance(s: Seance, onClick: () -> Unit) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(formatDate(s.dateJour), style = MaterialTheme.typography.titleSmall)
-                Text("${s.distanceM} m · cible ${s.cibleCm} cm", style = MaterialTheme.typography.bodySmall)
+                Text(
+                    listOfNotNull(
+                        "${s.distanceM} m · cible ${s.cibleCm} cm",
+                        s.nbVolees().takeIf { it > 0 }?.let { "$it volées" },
+                        s.moyenneParFleche()?.let { "moy. ${formatMoyenne(it)}" },
+                    ).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
             Text(s.score.toString(), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }

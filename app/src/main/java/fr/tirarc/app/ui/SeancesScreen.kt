@@ -36,6 +36,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import fr.tirarc.app.data.Seance
+import fr.tirarc.app.data.flechesConnues
+import fr.tirarc.app.data.formatMoyenne
+import fr.tirarc.app.data.moyenneParFleche
+import fr.tirarc.app.data.nbVolees
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -120,10 +124,15 @@ private fun CarteSeance(s: Seance, onClick: () -> Unit) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(formatDate(s.dateJour), style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "${s.distanceM} m · cible ${s.cibleCm} cm" + (s.nbFleches?.let { " · $it flèches" } ?: ""),
-                    style = MaterialTheme.typography.bodyMedium,
+                Text("${s.distanceM} m · cible ${s.cibleCm} cm", style = MaterialTheme.typography.bodyMedium)
+                val details = listOfNotNull(
+                    s.nbVolees().takeIf { it > 0 }?.let { "$it volées" },
+                    s.flechesConnues()?.let { "$it flèches" },
+                    s.moyenneParFleche()?.let { "moy. ${formatMoyenne(it)} / flèche" },
                 )
+                if (details.isNotEmpty()) {
+                    Text(details.joinToString(" · "), style = MaterialTheme.typography.bodySmall)
+                }
                 if (s.notes.isNotBlank()) {
                     Text(s.notes, style = MaterialTheme.typography.bodySmall, maxLines = 1)
                 }

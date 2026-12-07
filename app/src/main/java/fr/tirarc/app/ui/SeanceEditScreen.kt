@@ -45,6 +45,7 @@ import fr.tirarc.app.data.Seance
 import fr.tirarc.app.data.Volee
 import fr.tirarc.app.data.decoderVolees
 import fr.tirarc.app.data.encoderVolees
+import fr.tirarc.app.data.formatMoyenne
 import androidx.compose.material3.FilterChip
 import java.time.LocalDate
 import java.util.UUID
@@ -155,7 +156,7 @@ fun SeanceEditScreen(vm: AppViewModel, id: Long, onFini: () -> Unit) {
             }
             if (modeVolees) {
                 ChoixRapide(listOf(3, 6), parVolee, "flèches par volée") { parVolee = it.toString() }
-                volees.forEachIndexed { i, v -> LigneVolee(i + 1, v) { voleeASupprimer = i } }
+                volees.forEachIndexed { i, v -> LigneVolee(i + 1, v, nbParVolee) { voleeASupprimer = i } }
                 SaisieVolee(volees.size + 1, nbParVolee) { v -> voleesTxt = encoderVolees(volees + v) }
                 if (volees.isNotEmpty()) {
                     val nbFl = volees.sumOf { it.fleches?.size ?: nbParVolee }
@@ -164,7 +165,8 @@ fun SeanceEditScreen(vm: AppViewModel, id: Long, onFini: () -> Unit) {
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(
-                            "Total : ${volees.sumOf { it.total }} pts · ${volees.size} volées · $nbFl flèches",
+                            "Total : ${volees.sumOf { it.total }} pts · ${volees.size} volées · $nbFl flèches" +
+                                (if (nbFl > 0) "\nMoyenne par flèche : ${formatMoyenne(volees.sumOf { it.total }.toDouble() / nbFl)}" else ""),
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(12.dp),

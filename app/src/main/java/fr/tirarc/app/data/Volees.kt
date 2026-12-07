@@ -35,6 +35,20 @@ fun decoderVolees(texte: String): List<Volee> =
         }
     }
 
+/** Format français à 2 décimales, par exemple « 8,67 ». */
+fun formatMoyenne(m: Double): String = String.format(java.util.Locale.FRENCH, "%.2f", m)
+
+/** Moyenne par flèche d'une volée, ou null si son nombre de flèches est inconnu. */
+fun Volee.moyenne(flechesParVolee: Int): Double? {
+    val n = fleches?.size ?: flechesParVolee
+    return if (n > 0) total.toDouble() / n else null
+}
+
+fun Seance.nbVolees(): Int = decoderVolees(volees).size
+
+/** Moyenne par flèche de la séance (score total / flèches tirées), ou null si inconnue. */
+fun Seance.moyenneParFleche(): Double? = flechesConnues()?.takeIf { it > 0 }?.let { score.toDouble() / it }
+
 /** Nombre de flèches tirées : connu si saisi, ou déduit des volées. */
 fun Seance.flechesConnues(): Int? {
     val vs = decoderVolees(volees)

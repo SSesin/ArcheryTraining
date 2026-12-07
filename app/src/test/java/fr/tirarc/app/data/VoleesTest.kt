@@ -41,3 +41,19 @@ class VoleesTest {
         assertEquals(listOf(10L, 11L), st.progression.map { it.jour })
     }
 }
+
+class MoyennesTest {
+    @Test
+    fun moyennesParVoleeEtSeance() {
+        val s = Seance(dateJour = 0, distanceM = 18, cibleCm = 40, score = 83, flechesParVolee = 6,
+            volees = "X,10,9,8,M,1;T45")
+        val vs = decoderVolees(s.volees)
+        assertEquals(2, s.nbVolees())
+        assertEquals(38.0 / 6, vs[0].moyenne(6)!!, 1e-9)
+        assertEquals(7.5, vs[1].moyenne(6)!!, 1e-9)
+        assertEquals(83.0 / 12, s.moyenneParFleche()!!, 1e-9)
+        // Score total sans nombre de flèches : pas de moyenne.
+        assertNull(Seance(dateJour = 0, distanceM = 18, cibleCm = 40, score = 200).moyenneParFleche())
+        assertEquals(0, Seance(dateJour = 0, distanceM = 18, cibleCm = 40, score = 200).nbVolees())
+    }
+}
