@@ -19,9 +19,20 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - name: Garder en cache les fichiers Android des tests
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-4.14.1-sdk34
       - name: Tests
-        # Robolectric télécharge parfois mal ses fichiers Android : on réessaie une fois.
-        run: ./gradlew testDebugUnitTest --stacktrace || ./gradlew testDebugUnitTest --stacktrace
+        # Robolectric télécharge parfois mal ses fichiers Android : on efface et on réessaie.
+        run: |
+          for essai in 1 2 3; do
+            ./gradlew testDebugUnitTest --stacktrace && exit 0
+            rm -rf ~/.m2/repository/org/robolectric/android-all*
+            sleep 20
+          done
+          exit 1
       - name: Utiliser la clé de signature fixe
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
